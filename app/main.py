@@ -21,8 +21,37 @@ def main():
     chat = client.chat.completions.create(
         model="anthropic/claude-haiku-4.5",
         messages=[{"role": "user", "content": args.p}],
-        tools=[{"type":"function", "function": { "name": "Read", "description": "Read and return the contents of a file", "parameters": { "type": "object", "properties": { "file_path": {"type": "string", "description": "The path to the file to read"}}, "required": ["file_path"]}}}],
-        tools_calls=[{"choices": [{"index": 0, "message": {"role": "assistant", "content": None, "tool_calls": [{"id": "call_abc123", "type": "function", "function": { "name": "Read", "arguments": "{\"file_path\": \"/path/to/file.txt\"}" }}]} ,"finish_reason": "tool_calls"}]}]
+        tools=[
+            {
+                "type": "function",
+                "function": {
+                    "name": "Read",
+                    "description": "Read and return the contents of a file",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "file_path": {"type": "string", "description": "The path to the file to read"}
+                        },
+                        "required": ["file_path"]
+                    }
+                }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "Write",
+                    "description": "Write contents to a file",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "file_path": {"type": "string", "description": "The path to the file to write"},
+                            "content": {"type": "string", "description": "The content to write to the file"}
+                        },
+                        "required": ["file_path", "content"]
+                    }
+                }
+            }
+        ],
     )
 
     if not chat.choices or len(chat.choices) == 0:
