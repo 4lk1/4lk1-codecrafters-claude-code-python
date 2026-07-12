@@ -156,8 +156,8 @@ def main() -> None:
                     },
                     "required": ["command"],
                     "additionalProperties": False,
-                }
-            }
+                },
+            },
         }
     ]
 
