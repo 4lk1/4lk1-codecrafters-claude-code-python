@@ -35,8 +35,8 @@ def main():
                         "required": ["file_path"]
                     }
                 }
-            },
-            {
+            }],
+            write=[{
                 "type": "function",
                 "function": {
                     "name": "Write",
