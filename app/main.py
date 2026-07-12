@@ -148,13 +148,14 @@ def main() -> None:
                 "description": "Execute a shell command",
                 "parameters": {
                     "type": "object",
-                    "required": ["command"],
                     "properties": {
                         "command": {
                             "type": "string",
                             "description": "The command to execute"
                         }
-                    }
+                    },
+                    "required": ["command"],
+                    "additionalProperties": False,
                 }
             }
         }
