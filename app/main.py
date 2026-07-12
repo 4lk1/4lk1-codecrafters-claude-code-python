@@ -36,7 +36,7 @@ def main():
                     }
                 }
             }],
-            write=[{
+        write=[{
                 "type": "function",
                 "function": {
                     "name": "Write",
