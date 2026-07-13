@@ -1,6 +1,7 @@
 import argparse
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -48,6 +49,36 @@ def write_file(file_path: str, content: str) -> str:
         return f"Error writing file: {error}"
 
 
+def run_bash(command: str) -> str:
+    """Execute a shell command and return its output."""
+    try:
+        result = subprocess.run(
+            command,
+            shell=True,
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return "Error: Command timed out after 60 seconds."
+    except OSError as error:
+        return f"Error executing command: {error}"
+
+    output = [f"Exit code: {result.returncode}"]
+
+    if result.stdout:
+        output.append(f"STDOUT:\n{result.stdout.strip()}")
+
+    if result.stderr:
+        output.append(f"STDERR:\n{result.stderr.strip()}")
+
+    if not result.stdout and not result.stderr:
+        output.append("Command completed with no output.")
+
+    return "\n\n".join(output)
+
+
 def execute_tool(function_name: str, arguments: dict) -> str:
     """Execute a tool requested by the model."""
     if function_name == "Read":
@@ -70,12 +101,20 @@ def execute_tool(function_name: str, arguments: dict) -> str:
 
         return write_file(file_path, content)
 
+    if function_name == "Bash":
+        command = arguments.get("command")
+
+        if not command:
+            return "Error: command is required."
+
+        return run_bash(command)
+
     return f"Error: Unknown tool: {function_name}"
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Run Claude through OpenRouter with file tools."
+        description="Run Claude through OpenRouter with file and shell tools."
     )
     parser.add_argument(
         "-p",
@@ -145,20 +184,20 @@ def main() -> None:
             "type": "function",
             "function": {
                 "name": "Bash",
-                "description": "Execute a shell command",
+                "description": "Execute a shell command.",
                 "parameters": {
                     "type": "object",
                     "properties": {
                         "command": {
                             "type": "string",
-                            "description": "The command to execute"
+                            "description": "The shell command to execute.",
                         }
                     },
                     "required": ["command"],
                     "additionalProperties": False,
                 },
             },
-        }
+        },
     ]
 
     while True:
@@ -209,12 +248,22 @@ def main() -> None:
                 function_arguments = json.loads(
                     tool_call.function.arguments
                 )
+
+                if not isinstance(function_arguments, dict):
+                    tool_result = (
+                        "Error: Tool arguments must be a JSON object."
+                    )
+                else:
+                    tool_result = execute_tool(
+                        function_name,
+                        function_arguments,
+                    )
+
             except json.JSONDecodeError as error:
                 tool_result = f"Error: Invalid tool arguments: {error}"
-            else:
-                tool_result = execute_tool(
-                    function_name,
-                    function_arguments,
+            except Exception as error:
+                tool_result = (
+                    f"Error while executing {function_name}: {error}"
                 )
 
             print(tool_result, file=sys.stderr)
